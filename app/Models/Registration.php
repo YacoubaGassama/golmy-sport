@@ -60,7 +60,7 @@ class Registration extends Model
 
     public function rosterEntries(): HasMany
     {
-        return $this->hasMany(RosterEntry::class);
+        return $this->hasMany(RosterEntry::class)->chaperone('registration');
     }
 
     /** RG3 : l'effectif est-il entre le minimum et le maximum du tournoi ? */

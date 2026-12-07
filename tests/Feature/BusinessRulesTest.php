@@ -131,8 +131,7 @@ class BusinessRulesTest extends TestCase
 
     public function test_rg9_closed_tournament_is_locked(): void
     {
-        $t = $this->tournament(['status' => TournamentStatus::Ongoing]);
-        $t->transitionTo(TournamentStatus::Closed);
+        $t = $this->tournament(['status' => TournamentStatus::Closed]);
 
         $this->expectException(BusinessRuleException::class);
         $t->update(['name' => 'Nouveau nom']);

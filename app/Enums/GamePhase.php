@@ -42,4 +42,34 @@ enum GamePhase: string implements HasColor, HasLabel
             self::Final => 'success',
         };
     }
+
+    /** Vrai pour les matchs à élimination directe (un vainqueur est obligatoire). */
+    public function isKnockout(): bool
+    {
+        return $this !== self::Group;
+    }
+
+    /** Ordre chronologique des phases (la petite finale et la finale sont au même niveau). */
+    public function order(): int
+    {
+        return match ($this) {
+            self::Group => 0,
+            self::RoundOf16 => 1,
+            self::QuarterFinal => 2,
+            self::SemiFinal => 3,
+            self::ThirdPlace, self::Final => 4,
+        };
+    }
+
+    /** Phase correspondant au nombre d'équipes encore en lice (16, 8, 4 ou 2). */
+    public static function forTeamCount(int $teams): ?self
+    {
+        return match ($teams) {
+            16 => self::RoundOf16,
+            8 => self::QuarterFinal,
+            4 => self::SemiFinal,
+            2 => self::Final,
+            default => null,
+        };
+    }
 }

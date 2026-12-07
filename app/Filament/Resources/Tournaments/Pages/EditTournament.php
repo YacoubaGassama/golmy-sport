@@ -18,6 +18,10 @@ class EditTournament extends EditRecord
 
     protected static string $resource = TournamentResource::class;
 
+    protected static ?string $navigationLabel = 'Tournoi et équipes';
+
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-trophy';
+
     public function getSubheading(): ?string
     {
         return 'Statut : '.$this->record->status->getLabel();

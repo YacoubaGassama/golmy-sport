@@ -36,4 +36,32 @@
     /* Page de connexion : fond bleu, carte blanche */
     .fi-simple-layout { background: radial-gradient(circle at top, var(--golmy-blue) 0%, var(--golmy-navy) 70%); }
     .fi-simple-layout .golmy-brand span { font-size: 1.5rem; }
+
+    /* Classements */
+    .golmy-scroll { overflow-x: auto; }
+    .golmy-standings { width: 100%; border-collapse: collapse; font-size: .875rem; }
+    .golmy-standings th { padding: .5rem; color: #64748b; font-weight: 600; text-align: center; border-bottom: 2px solid var(--golmy-navy); }
+    .golmy-standings td { padding: .5rem; text-align: center; border-bottom: 1px solid #e2e8f0; }
+    .golmy-standings .golmy-team { text-align: left; font-weight: 600; }
+    .golmy-standings .golmy-points { font-weight: 800; color: var(--golmy-navy); }
+    .golmy-standings tr.golmy-qualified td { background: #eef2ff; }
+    .golmy-standings tr.golmy-qualified td:first-child { box-shadow: inset 4px 0 0 var(--golmy-blue); }
+    .golmy-legend { margin-top: .75rem; font-size: .75rem; color: #64748b; }
+
+    /* Vainqueur */
+    .golmy-winner { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; border-radius: .75rem; color: #fff;
+        background: linear-gradient(90deg, var(--golmy-navy), var(--golmy-blue)); }
+    .golmy-winner-icon { width: 2.5rem; height: 2.5rem; color: #fde047; }
+    .golmy-winner-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; opacity: .8; }
+    .golmy-winner-name { font-size: 1.5rem; font-weight: 800; }
+
+    /* Tableau final */
+    .golmy-bracket { display: flex; gap: 1.5rem; overflow-x: auto; padding-bottom: .5rem; }
+    .golmy-bracket-round { min-width: 13rem; display: flex; flex-direction: column; gap: .75rem; justify-content: space-around; }
+    .golmy-bracket-round h3 { font-weight: 700; color: var(--golmy-navy); font-size: .875rem; }
+    .golmy-bracket-game { border: 1px solid #cbd5e1; border-radius: .5rem; overflow: hidden; font-size: .875rem; background: #fff; }
+    .golmy-bracket-game > div { padding: .35rem .6rem; }
+    .golmy-bracket-game > div + div { border-top: 1px solid #e2e8f0; }
+    .golmy-bracket-game .golmy-win { font-weight: 800; color: var(--golmy-navy); background: #eef2ff; }
+    .golmy-bracket-score { font-size: .75rem; color: #64748b; text-align: center; background: #f8fafc; }
 </style>

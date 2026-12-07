@@ -39,7 +39,9 @@ Ouvrez http://localhost:8000/admin et connectez-vous avec le compte défini dans
 En local (`APP_ENV=local`), le seeder ajoute des données de démonstration :
 - une saison et 3 terrains ;
 - 8 équipes et 120 joueurs ;
-- un tournoi aux inscriptions ouvertes, avec 4 équipes déjà inscrites.
+- un tournoi aux inscriptions ouvertes, avec les 8 équipes inscrites (2 poules de 4).
+
+Pour l'essayer : clôturez les inscriptions, démarrez le tournoi, puis onglet « Matchs » → « Générer le calendrier ».
 
 ## Tests
 
@@ -57,6 +59,9 @@ app/
 ├── Filament/
 │   ├── Concerns/          ShowsBusinessRuleErrors : affiche les règles violées en notification
 │   └── Resources/         Écrans d'administration (joueurs, équipes, tournois, terrains, saisons, administrateurs)
+├── Services/
+│   ├── Calendar/          Génération du calendrier (RoundRobin, CalendarGenerator) et phase finale (KnockoutGenerator)
+│   └── Standings/         Classements de poule (StandingsCalculator)
 database/migrations/       Tables du §14 du cahier des charges, avec leurs contraintes
 tests/Feature/             Tests des règles de gestion et des écrans
 ```
@@ -69,8 +74,10 @@ tests/Feature/             Tests des règles de gestion et des écrans
 | RG2 : un joueur dans une seule équipe par tournoi | Contrainte unique `roster_entries (tournament_id, player_id)` + message clair |
 | RG3 : effectif entre le minimum et le maximum | Ajout bloqué au maximum ; démarrage du tournoi bloqué si un effectif est hors limites |
 | RG4 : inscription seulement si les inscriptions sont ouvertes | `Registration` (création) |
-| RG5 : un terrain, un match par créneau | Contrainte unique `games (pitch_id, scheduled_at)` ; conflit d'équipe au sprint calendrier |
-| RG6 : barème des points par tournoi | Champs du tournoi |
+| RG5 : pas de chevauchement sur un terrain ni pour une équipe | `Game::findConflict` (durée de match du tournoi, terrains partagés entre tournois) + contrainte unique en base ; une équipe joue au plus un match par jour à la génération |
+| RG6 : barème des points par tournoi | `StandingsCalculator` |
+| RG7 : départage (points, différence, buts marqués, confrontation directe, puis ordre alphabétique) | `StandingsCalculator` |
+| RG8 : forfait = défaite 3-0 | `Game::recordForfeit` |
 | RG9 : tournoi clôturé non modifiable | `Tournament` (mise à jour bloquée), formulaires en lecture seule |
 | RG10 : téléphone et date de naissance jamais publics | `#[Hidden]` sur `Player` |
 | RG12, RG14, RG16, RG18 : unicités | Contraintes uniques en base (numéros de licence, badge, diplôme, maillot…) |
@@ -80,7 +87,7 @@ tests/Feature/             Tests des règles de gestion et des écrans
 | Sprint | Contenu | État |
 | --- | --- | --- |
 | S1 | Socle Laravel + Filament, toutes les tables, connexion admin (CU-A1), joueurs (CU-A2), équipes et effectifs (CU-A3), tournois (CU-A4), inscriptions et poules (CU-A5), administrateurs (CU-A9) | Fait |
-| S2 | Calendrier automatique (CU-A6, RG5), saisie des scores et classements (CU-A7, RG6–RG8) | À faire |
+| S2 | Calendrier automatique et déplacement des matchs (CU-A6, RG5), scores et forfaits (CU-A7, RG6–RG8), classements, phase finale (tableau, tours suivants, finale et 3e place), clôture avec vainqueur (CU-A8) | Fait |
 | S3 | Pages publiques (CU-P1 à P5) | À faire |
 | S4 | Licences, badges, vérification par QR code (CU-A10, A11, P6) | À faire |
 | S5 | Feuille de match, homme du match, diplômes (CU-A12 à A14) | À faire |

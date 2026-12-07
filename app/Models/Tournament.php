@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\GamePhase;
 use App\Enums\PlayerCategory;
 use App\Enums\TournamentFormat;
 use App\Enums\TournamentStatus;
 use App\Exceptions\BusinessRuleException;
+use App\Services\Standings\StandingRow;
+use App\Services\Standings\StandingsCalculator;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -17,7 +20,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Tournoi : format, effectifs autorisés, barème des points.
  */
 #[Fillable(['name', 'sport', 'category', 'season_id', 'starts_on', 'ends_on', 'format', 'status', 'groups_count',
-    'min_players', 'max_players', 'points_win', 'points_draw', 'points_loss', 'rules'])]
+    'min_players', 'max_players', 'points_win', 'points_draw', 'points_loss', 'match_duration', 'qualifiers_per_group',
+    'schedule_settings', 'winner_team_id', 'rules'])]
 class Tournament extends Model
 {
     use HasFactory;
@@ -45,6 +49,7 @@ class Tournament extends Model
             'status' => TournamentStatus::class,
             'starts_on' => 'date',
             'ends_on' => 'date',
+            'schedule_settings' => 'array',
         ];
     }
 
@@ -60,12 +65,18 @@ class Tournament extends Model
 
     public function registrations(): HasMany
     {
-        return $this->hasMany(Registration::class);
+        return $this->hasMany(Registration::class)->chaperone('tournament');
     }
 
     public function games(): HasMany
     {
-        return $this->hasMany(Game::class);
+        // chaperone : chaque match connaît son tournoi sans requête supplémentaire.
+        return $this->hasMany(Game::class)->chaperone('tournament');
+    }
+
+    public function winner(): BelongsTo
+    {
+        return $this->belongsTo(Team::class, 'winner_team_id');
     }
 
     /** RG4 : une équipe ne peut être inscrite que si les inscriptions sont ouvertes. */
@@ -108,6 +119,11 @@ class Tournament extends Model
             throw new BusinessRuleException('Des équipes sont déjà inscrites : le tournoi ne peut pas repasser en brouillon.');
         }
 
+        // Rouvrir les inscriptions rendrait le calendrier faux.
+        if ($to === TournamentStatus::RegistrationOpen && $this->games()->exists()) {
+            throw new BusinessRuleException('Le calendrier est déjà généré : les inscriptions ne peuvent plus être rouvertes.');
+        }
+
         // RG3 : pour démarrer, chaque équipe doit avoir un effectif réglementaire.
         if ($to === TournamentStatus::Ongoing) {
             $incomplete = $this->registrations()->with('team')->withCount('rosterEntries')->get()
@@ -122,6 +138,38 @@ class Tournament extends Model
             }
         }
 
-        $this->update(['status' => $to]);
+        // CU-A8 : la clôture enregistre le vainqueur.
+        $winner = $to === TournamentStatus::Closed ? $this->determineWinner() : null;
+
+        $this->update(['status' => $to] + ($winner ? ['winner_team_id' => $winner] : []));
+    }
+
+    /**
+     * Vainqueur du tournoi : celui de la finale, ou le premier du classement pour un championnat.
+     * Tous les matchs doivent être terminés.
+     */
+    public function determineWinner(): int
+    {
+        $games = $this->games()->get();
+        if ($games->isEmpty()) {
+            throw new BusinessRuleException('Aucun match n\'a été joué : le tournoi ne peut pas être clôturé.');
+        }
+        if ($games->reject->isFinished()->isNotEmpty()) {
+            throw new BusinessRuleException('Tous les matchs doivent avoir un résultat avant la clôture ('.$games->reject->isFinished()->count().' restant(s)).');
+        }
+
+        $final = $games->first(fn (Game $g) => $g->phase === GamePhase::Final);
+        if ($final) {
+            return $final->winnerTeamId();
+        }
+        if ($this->format !== TournamentFormat::Groups) {
+            throw new BusinessRuleException('La finale n\'a pas encore été jouée : générez les tours de la phase finale jusqu\'à la finale.');
+        }
+
+        // Championnat : meilleur premier de poule (une seule poule en général).
+        return (new StandingsCalculator($this))->groups()
+            ->map(fn ($rows) => $rows->first())
+            ->sort(fn (StandingRow $a, StandingRow $b) => [$b->points, $b->goalDifference(), $b->goalsFor] <=> [$a->points, $a->goalDifference(), $a->goalsFor])
+            ->first()->team->id;
     }
 }

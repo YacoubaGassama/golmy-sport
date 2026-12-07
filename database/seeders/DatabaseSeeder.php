@@ -86,8 +86,8 @@ class DatabaseSeeder extends Seeder
         ]);
         $tournament->pitches()->attach($pitches->pluck('id'));
 
-        // Les 4 premières équipes sont inscrites avec leur effectif ; les autres restent à inscrire.
-        foreach ($teams->take(4) as $i => $team) {
+        // Les 8 équipes sont inscrites (2 poules de 4), avec 13 joueurs chacune.
+        foreach ($teams as $i => $team) {
             $registration = $tournament->registrations()->create([
                 'team_id' => $team->id,
                 'group_name' => $i % 2 === 0 ? 'A' : 'B',
