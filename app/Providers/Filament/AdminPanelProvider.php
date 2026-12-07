@@ -10,6 +10,7 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -30,10 +31,24 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            // Thème bleu et blanc, aux couleurs de l'écusson de Golmy.
             ->brandName('Golmy Sport')
+            ->brandLogo(fn () => view('filament.brand'))
+            ->brandLogoHeight('2.75rem')
+            ->favicon(asset('images/favicon.png'))
             ->colors([
-                'primary' => Color::Emerald,
+                // Bleu de l'écusson, décliné en nuances (600 = boutons, 700 = survol).
+                'primary' => array_map(fn (string $hex) => Color::convertToOklch($hex), [
+                    50 => '#eef2ff', 100 => '#dfe5ff', 200 => '#c2ccff', 300 => '#9aa8f7', 400 => '#6b7cec',
+                    500 => '#3e52d6', 600 => '#1f35bd', 700 => '#1428a0', 800 => '#12237f', 900 => '#0f1d66', 950 => '#0a1240',
+                ]),
+                'info' => Color::Sky,
+                'gray' => Color::Slate,
             ])
+            ->darkMode(false)
+            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.theme'))
+            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn () => view('filament.ausg-credit', ['class' => 'golmy-ausg--login']))
+            ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.ausg-credit', ['class' => 'golmy-ausg--sidebar']))
             ->navigationGroups(['Compétitions', 'Joueurs', 'Administration'])
             ->globalSearchKeyBindings(['ctrl+k'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
